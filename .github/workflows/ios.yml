@@ -1,0 +1,33 @@
+name: Build Strike Zone iOS (IPA)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project StrikeZone.xcodeproj -scheme StrikeZone -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/StrikeZone.app Payload/
+          zip -qry StrikeZone-5.0.0.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StrikeZone-ipa
+          path: StrikeZone-5.0.0.ipa
